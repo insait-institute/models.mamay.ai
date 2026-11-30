@@ -226,7 +226,7 @@ response = client.chat.completions.create(
         <p>As a balance between response quality and watermark reliability, we recommend <code>temperature=0.3</code> for everyday tasks and <code>temperature=0.5</code> with <code>min_p=0.05</code> for creative writing. With other values we cannot guarantee that the watermark will be detected: at a lower <code>temperature</code> (including 0), or when word choice is restricted further, e.g. by a lower <code>top_p</code>, <code>top_k</code> or a higher <code>min_p</code>, it becomes weaker or disappears. Texts shorter than 200 tokens might be too short for reliable watermark detection.</p>
 
         <h3>Checking a text</h3>
-        <p>To check whether a text shows evidence of the watermark, send it to <code>/v1/watermark/detect</code>. This requires a detection key, which you can request at <a href="https://bggpt.ai/detector/request">bggpt.ai/detector/request</a>.</p>
+        <p>To check whether a text shows evidence of the watermark, send it to <code>/v1/watermark/detect</code>. This requires a detection key, which you can request at <a href="https://mamay.ai/detector/request">mamay.ai/detector/request</a>.</p>
         <Code code={`curl -X POST ${apiServer}/v1/watermark/detect \\
   -H "Content-Type: application/json" \\
   -H "Authorization: Bearer YOUR_DETECTION_KEY" \\
@@ -562,7 +562,7 @@ response = client.chat.completions.create(
         <p>Для балансу між якістю відповідей і надійністю водяного знака ми рекомендуємо <code>temperature=0.3</code> для звичайних завдань і <code>temperature=0.5</code> з <code>min_p=0.05</code> для творчих текстів. За інших значень ми не можемо гарантувати, що водяний знак буде виявлено: за нижчої <code>temperature</code> (включно з 0) або за сильнішого обмеження вибору слів, наприклад нижчими значеннями <code>top_p</code> і <code>top_k</code> чи вищими значеннями <code>min_p</code>, він слабшає або зникає. Тексти, коротші за 200 токенів, можуть бути недостатньо довгими для надійного виявлення водяного знака.</p>
 
         <h3>Перевірка тексту</h3>
-        <p>Щоб перевірити, чи є в тексті ознаки водяного знака, надішліть його на <code>/v1/watermark/detect</code>. Для цього потрібен ключ для детекції, який можна запросити на <a href="https://bggpt.ai/detector/request">bggpt.ai/detector/request</a>.</p>
+        <p>Щоб перевірити, чи є в тексті ознаки водяного знака, надішліть його на <code>/v1/watermark/detect</code>. Для цього потрібен ключ для детекції, який можна запросити на <a href="https://mamay.ai/detector/request">mamay.ai/detector/request</a>.</p>
         <Code code={`curl -X POST ${apiServer}/v1/watermark/detect \\
   -H "Content-Type: application/json" \\
   -H "Authorization: Bearer YOUR_DETECTION_KEY" \\
