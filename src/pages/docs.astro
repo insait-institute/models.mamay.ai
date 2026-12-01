@@ -228,7 +228,7 @@ response = client.chat.completions.create(
         <p>The watermark is applied to answers of <code>{apiModel}</code> generated since 1 December 2026 through the MamayLM API. The watermark may not be reliably detected in very short texts or in texts that leave little choice of words (e.g. code or highly factual text). A text that has been translated, edited, paraphrased or substantially changed after it was generated may also lose its watermark.</p>
 
         <h3>Checking a text</h3>
-        <p>To check whether a text carries the watermark, send it to <code>/v1/watermark/detect</code> or paste it at <a href="https://mamay.ai/watermark-detector">mamay.ai/watermark-detector</a>. This requires a detection key, which you can request at <a href="https://mamay.ai/detector/request">mamay.ai/detector/request</a>.</p>
+        <p>To check whether a text carries the watermark, send it to <code>/v1/watermark/detect</code> or paste it at <a href="https://mamay.ai/watermark-detector">mamay.ai/watermark-detector</a>. This requires a detection key, which you can request at <a href="https://mamay.ai/contact?subject=detector">mamay.ai/contact?subject=detector</a>.</p>
         <Code code={`curl -X POST ${apiServer}/v1/watermark/detect \\
   -H "Content-Type: application/json" \\
   -H "Authorization: Bearer YOUR_DETECTION_KEY" \\
@@ -574,7 +574,7 @@ response = client.chat.completions.create(
         <p>Водяний знак застосовується до відповідей <code>{apiModel}</code> в API MamayLM, згенерованих з 1 грудня 2026 року. Маркування може не виявлятися надійно в дуже короткому тексті або в тексті з обмеженими можливостями вибору слів (наприклад, у коді чи суто фактологічному тексті). Текст, який було перекладено, відредаговано, перефразовано або суттєво змінено після генерування, також може втратити водяний знак.</p>
 
         <h3>Перевірка тексту</h3>
-        <p>Щоб перевірити, чи є в тексті водяний знак, надішліть його на <code>/v1/watermark/detect</code> або вставте його на <a href="https://mamay.ai/watermark-detector">mamay.ai/watermark-detector</a>. Для цього потрібен ключ для детекції, який можна запросити на <a href="https://mamay.ai/detector/request">mamay.ai/detector/request</a>.</p>
+        <p>Щоб перевірити, чи є в тексті водяний знак, надішліть його на <code>/v1/watermark/detect</code> або вставте його на <a href="https://mamay.ai/watermark-detector">mamay.ai/watermark-detector</a>. Для цього потрібен ключ для детекції, який можна запросити на <a href="https://mamay.ai/contact?subject=detector">mamay.ai/contact?subject=detector</a>.</p>
         <Code code={`curl -X POST ${apiServer}/v1/watermark/detect \\
   -H "Content-Type: application/json" \\
   -H "Authorization: Bearer YOUR_DETECTION_KEY" \\
