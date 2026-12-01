@@ -225,8 +225,26 @@ response = client.chat.completions.create(
         <p>In accordance with the Terms of Service, responses generated through the MamayLM API carry an invisible, machine-readable mark (a “watermark”), which allows later verification of whether a given text was generated or processed with MamayLM. This makes it easier to integrate MamayLM into third-party products and services, as it helps their providers meet the applicable requirements for marking generated content under the EU Artificial Intelligence Act (AI Act).</p>
         <p>As a balance between response quality and watermark reliability, we recommend <code>temperature=0.3</code> for everyday tasks and <code>temperature=0.5</code> with <code>min_p=0.05</code> for creative writing. With other values we cannot guarantee that watermark checks remain as effective and reliable: at a lower <code>temperature</code> (including 0), or when word choice is restricted further, e.g. by a lower <code>top_p</code>, <code>top_k</code> or a higher <code>min_p</code>, the watermark becomes weaker or disappears. Texts shorter than 200 tokens might be too short for reliable watermark detection.</p>
 
+        <h3>Supported systems and models</h3>
+        <ul>
+          <li>The MamayLM API: answers of <code>{apiModel}</code>.</li>
+          <li>Answers generated since 1 December 2026. Earlier answers are not covered.</li>
+          <li>Detector version: <code>insait-watermark-detector/2</code>. Every report names the version that produced it.</li>
+        </ul>
+
+        <h3>When the watermark is not applied or is less reliable</h3>
+        <ul>
+          <li>Not applied: to requests with <code>temperature=0</code>, and to answers generated before the watermark was enabled.</li>
+          <li>Barely detectable: in answers generated at a <code>temperature</code> of 0.2 or lower.</li>
+          <li>Weaker: when word choice is restricted, e.g. by a lower <code>top_p</code>, <code>top_k</code> or a higher <code>min_p</code>; when the text has been edited, paraphrased, translated or combined with other text, which can also remove it; and in short texts. Texts shorter than 200 tokens are not checked at all.</li>
+        </ul>
+
+        <h3>Method</h3>
+        <p>The watermark is added while the answer is sampled: pseudo-random values derived from a secret key and the preceding 4 tokens steer the choice of each next token (a Gaussian copula watermark with a context width of 4). The key is not published, and a client cannot turn the watermark off.</p>
+        <p>The detector splits the text into the model's tokens and runs a statistical test that gives a p-value: the probability that a text without the watermark shows at least as much evidence of it. The test also uses the model's own probabilities for the text. A text is reported as watermarked at a p-value of 0.05 or less, so a text without the watermark is reported as watermarked with a probability of at most 5%.</p>
+
         <h3>Checking a text</h3>
-        <p>To check whether a text shows evidence of the watermark, send it to <code>/v1/watermark/detect</code>. This requires a detection key, which you can request at <a href="https://mamay.ai/detector/request">mamay.ai/detector/request</a>.</p>
+        <p>To check whether a text shows evidence of the watermark, paste it together with your key at <a href="https://mamay.ai/watermark-detector">mamay.ai/watermark-detector</a>, or send it to <code>/v1/watermark/detect</code>. This requires a detection key, which you can request at <a href="https://mamay.ai/detector/request">mamay.ai/detector/request</a>. If you already have a MamayLM API key, it can be enabled for checks instead.</p>
         <Code code={`curl -X POST ${apiServer}/v1/watermark/detect \\
   -H "Content-Type: application/json" \\
   -H "Authorization: Bearer YOUR_DETECTION_KEY" \\
@@ -234,6 +252,53 @@ response = client.chat.completions.create(
     "model": "${apiModel}",
     "text": "текст для перевірки"
   }'`} lang="bash" theme="github-dark" />
+        <p><code>model</code> must be <code>{apiModel}</code>. The text is neither stored nor logged.</p>
+
+        <h3>The result</h3>
+        <p>The response is JSON:</p>
+        <Code code={`{
+  "report": {
+    "iss": "INSAIT",
+    "iat": 1796119200,
+    "timestamp": "2026-12-01T10:00:00Z",
+    "detector": "insait-watermark-detector/2",
+    "model": "${apiModel}",
+    "content_sha256": "<SHA-256 of the text as sent>",
+    "verdict": "watermarked",
+    "p_value": 3.1e-12,
+    "p_value_threshold": 0.05,
+    "min_tokens": 200,
+    "results": [
+      {"model": "${apiModel}", "test": "weighted", "verdict": "watermarked",
+       "p_value": 3.1e-12, "p_value_threshold": 0.05, "tokens": 612, "scored_tokens": 608}
+    ]
+  },
+  "signed_report": "<the report as a JWT, signed with Ed25519>",
+  "file": {
+    "name": "<file name>.pdf",
+    "content_type": "application/pdf",
+    "base64": "<the report as a PDF, signed with C2PA>"
+  }
+}`} lang="json" theme="github-dark" />
+        <ul>
+          <li><code>report</code>: the result. <code>timestamp</code> is the time of the check (UTC), <code>detector</code> the detector's identifier and version, and <code>content_sha256</code> the SHA-256 hash of the text as sent, which ties the report to the text without the text being stored. <code>verdict</code> and <code>p_value</code> are the result; <code>results</code> has the model's entry, with the number of tokens checked.</li>
+          <li><code>signed_report</code>: the same report as a JWT, signed by INSAIT with Ed25519, with the same key as the PDF below. The JWT header's <code>kid</code> names the key.</li>
+          <li><code>file</code>: the report as a one-page PDF, signed with Content Credentials (C2PA). It can be verified with INSAIT's certificate at <a href="https://mamay.ai/watermark/insait-watermark-ca.pem">mamay.ai/watermark/insait-watermark-ca.pem</a>.</li>
+        </ul>
+
+        <h3>Interpreting the result</h3>
+        <ul>
+          <li><code>watermarked</code> (positive): the text shows the watermark (p-value of 0.05 or less). This is statistical evidence, not proof: a text without the watermark is reported as watermarked with a probability of up to 5%. The smaller the p-value, the stronger the evidence. The result does not say how much of the text was generated.</li>
+          <li><code>not_detected</code> (negative): the text does not show enough evidence of the watermark. This does not mean that a person wrote it: it may have been generated without the watermark (see above), changed afterwards, or generated by another model.</li>
+          <li><code>too_short</code> (inconclusive): the text has fewer than 200 tokens and was not checked.</li>
+        </ul>
+
+        <h3>Limits</h3>
+        <ul>
+          <li>A check needs at least 200 tokens (<code>min_tokens</code> in the report). A text of more than 8192 tokens is refused with HTTP 413.</li>
+          <li>Rate limit: 20 requests per minute per key, the same as for the API. Checks made with an API key count towards that key's limit. Over the limit, the API answers with HTTP 429.</li>
+          <li>Any <code>model</code> other than <code>{apiModel}</code> is answered with HTTP 404.</li>
+        </ul>
 
         <div id="self-hosting" class="not-prose mt-16 mb-8 scroll-mt-[180px]">
           <div class="flex items-center gap-3 mb-3">
@@ -561,8 +626,26 @@ response = client.chat.completions.create(
         <p>Відповідно до Умов використання, відповіді, згенеровані через API MamayLM, позначаються невидимим машинозчитуваним маркуванням («водяний знак»), яке дає змогу згодом перевірити, чи було певний текст згенеровано або оброблено за допомогою MamayLM. Ця функціональність полегшує інтеграцію MamayLM у продукти та послуги третіх сторін, допомагаючи їхнім постачальникам виконувати чинні вимоги щодо маркування згенерованого контенту відповідно до європейського Акта про штучний інтелект (AI Act).</p>
         <p>Для балансу між якістю відповідей і надійністю водяного знака ми рекомендуємо <code>temperature=0.3</code> для звичайних завдань і <code>temperature=0.5</code> з <code>min_p=0.05</code> для творчих текстів. За використання інших значень ми не можемо гарантувати збереження рівня ефективності й надійності перевірок водяного знака: за нижчої <code>temperature</code> (включно з 0) або за сильнішого обмеження вибору слів, наприклад нижчими значеннями <code>top_p</code> і <code>top_k</code> чи вищими значеннями <code>min_p</code>, він слабшає або зникає. Тексти, коротші за 200 токенів, можуть бути недостатньо довгими для надійного виявлення водяного знака.</p>
 
+        <h3>Підтримувані системи та моделі</h3>
+        <ul>
+          <li>API MamayLM: відповіді <code>{apiModel}</code>.</li>
+          <li>Відповіді, згенеровані з 1 грудня 2026 року. Раніші відповіді перевірка не охоплює.</li>
+          <li>Версія детектора: <code>insait-watermark-detector/2</code>. Кожен звіт зазначає версію, якою його створено.</li>
+        </ul>
+
+        <h3>Коли водяний знак не застосовується або менш надійний</h3>
+        <ul>
+          <li>Не застосовується: до запитів із <code>temperature=0</code> і до відповідей, згенерованих до запровадження водяного знака.</li>
+          <li>Майже не виявляється: у відповідях, згенерованих із <code>temperature</code> 0.2 або нижче.</li>
+          <li>Слабшає: за обмеження вибору слів, наприклад нижчими значеннями <code>top_p</code> і <code>top_k</code> чи вищими значеннями <code>min_p</code>; коли текст відредаговано, перефразовано, перекладено або поєднано з іншим текстом, що може й повністю його усунути; а також у коротких текстах. Тексти, коротші за 200 токенів, взагалі не перевіряються.</li>
+        </ul>
+
+        <h3>Методика</h3>
+        <p>Водяний знак додається під час семплювання відповіді: псевдовипадкові значення, отримані із секретного ключа та 4 попередніх токенів, спрямовують вибір кожного наступного токена (водяний знак на основі гаусової копули із шириною контексту 4). Ключ не публікується, і клієнт не може вимкнути водяний знак.</p>
+        <p>Детектор розбиває текст на токени моделі й застосовує статистичний тест, який дає p-значення: імовірність того, що текст без водяного знака матиме щонайменше стільки ж його ознак. Тест також використовує ймовірності, які сама модель надає тексту. Текст вважається позначеним водяним знаком за p-значення 0.05 або менше, тож текст без водяного знака буде так позначено з імовірністю не більше 5%.</p>
+
         <h3>Перевірка тексту</h3>
-        <p>Щоб перевірити, чи є в тексті ознаки водяного знака, надішліть його на <code>/v1/watermark/detect</code>. Для цього потрібен ключ для детекції, який можна запросити на <a href="https://mamay.ai/detector/request">mamay.ai/detector/request</a>.</p>
+        <p>Щоб перевірити, чи є в тексті ознаки водяного знака, вставте його разом зі своїм ключем на <a href="https://mamay.ai/watermark-detector">mamay.ai/watermark-detector</a> або надішліть його на <code>/v1/watermark/detect</code>. Для цього потрібен ключ для детекції, який можна запросити на <a href="https://mamay.ai/detector/request">mamay.ai/detector/request</a>. Якщо у вас уже є ключ API MamayLM, замість окремого ключа для перевірок можна дозволити використовувати його.</p>
         <Code code={`curl -X POST ${apiServer}/v1/watermark/detect \\
   -H "Content-Type: application/json" \\
   -H "Authorization: Bearer YOUR_DETECTION_KEY" \\
@@ -570,6 +653,53 @@ response = client.chat.completions.create(
     "model": "${apiModel}",
     "text": "текст для перевірки"
   }'`} lang="bash" theme="github-dark" />
+        <p>Значення <code>model</code> має бути <code>{apiModel}</code>. Текст не зберігається і не записується в журнали.</p>
+
+        <h3>Результат</h3>
+        <p>Відповідь надходить у форматі JSON:</p>
+        <Code code={`{
+  "report": {
+    "iss": "INSAIT",
+    "iat": 1796119200,
+    "timestamp": "2026-12-01T10:00:00Z",
+    "detector": "insait-watermark-detector/2",
+    "model": "${apiModel}",
+    "content_sha256": "<SHA-256 of the text as sent>",
+    "verdict": "watermarked",
+    "p_value": 3.1e-12,
+    "p_value_threshold": 0.05,
+    "min_tokens": 200,
+    "results": [
+      {"model": "${apiModel}", "test": "weighted", "verdict": "watermarked",
+       "p_value": 3.1e-12, "p_value_threshold": 0.05, "tokens": 612, "scored_tokens": 608}
+    ]
+  },
+  "signed_report": "<the report as a JWT, signed with Ed25519>",
+  "file": {
+    "name": "<file name>.pdf",
+    "content_type": "application/pdf",
+    "base64": "<the report as a PDF, signed with C2PA>"
+  }
+}`} lang="json" theme="github-dark" />
+        <ul>
+          <li><code>report</code>: результат. <code>timestamp</code> – час перевірки (UTC), <code>detector</code> – ідентифікатор і версія детектора, а <code>content_sha256</code> – SHA-256-геш надісланого тексту, який пов'язує звіт із текстом без збереження самого тексту. <code>verdict</code> і <code>p_value</code> – результат перевірки; <code>results</code> містить запис для моделі з кількістю перевірених токенів.</li>
+          <li><code>signed_report</code>: той самий звіт у вигляді JWT, підписаний INSAIT за допомогою Ed25519 тим самим ключем, що й PDF нижче. Поле <code>kid</code> у заголовку JWT вказує ключ.</li>
+          <li><code>file</code>: звіт у вигляді односторінкового PDF, підписаного Content Credentials (C2PA). Підпис можна перевірити за сертифікатом INSAIT на <a href="https://mamay.ai/watermark/insait-watermark-ca.pem">mamay.ai/watermark/insait-watermark-ca.pem</a>.</li>
+        </ul>
+
+        <h3>Тлумачення результату</h3>
+        <ul>
+          <li><code>watermarked</code> (позитивний): текст має ознаки водяного знака (p-значення 0.05 або менше). Це статистичне свідчення, а не беззаперечний доказ: текст без водяного знака позначається як такий, що його має, з імовірністю до 5%. Що менше p-значення, то вагоміше свідчення. Результат не показує, яку частину тексту згенеровано.</li>
+          <li><code>not_detected</code> (негативний): текст не має достатніх ознак водяного знака. Це не означає, що його написала людина: його могли згенерувати без водяного знака (див. вище), змінити згодом або згенерувати іншою моделлю.</li>
+          <li><code>too_short</code> (непереконливий): текст має менше ніж 200 токенів і не перевірявся.</li>
+        </ul>
+
+        <h3>Обмеження</h3>
+        <ul>
+          <li>Для перевірки потрібно щонайменше 200 токенів (<code>min_tokens</code> у звіті). Текст, довший за 8192 токени, відхиляється з HTTP 413.</li>
+          <li>Обмеження частоти запитів: до 20 запитів на хвилину на ключ, як і для API. Перевірки з ключем API зараховуються до ліміту цього ключа. У разі перевищення API повертає HTTP 429.</li>
+          <li>Будь-яке значення <code>model</code>, крім <code>{apiModel}</code>, отримує HTTP 404.</li>
+        </ul>
 
         <div id="self-hosting-uk" class="not-prose mt-16 mb-8 scroll-mt-[180px]">
           <div class="flex items-center gap-3 mb-3">
