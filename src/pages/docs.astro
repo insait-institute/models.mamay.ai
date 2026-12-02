@@ -9,6 +9,8 @@ const metadata = {
 
 const apiServer = 'https://api.mamay.ai';
 const apiModel = 'mamaylm-gemma-3-27b-fp8';
+// The name Mamay's watermark check answers to (vllm-multi-model, config/mamay.yaml).
+const checkModel = 'bggpt-mamay-27b';
 const apiAccessHref = 'mailto:chat.mamay@insait.ai?subject=API%20Access';
 
 const hfModel = 'INSAIT-Institute/MamayLM-Gemma-3-27B-IT-v2.0';
@@ -228,15 +230,15 @@ response = client.chat.completions.create(
         <p>The watermark is applied to answers of <code>{apiModel}</code> generated since 1 December 2026 through the MamayLM API and on mamay.ai. The watermark may not be reliably detected in very short texts or in texts that leave little choice of words (e.g. code or highly factual text). A text that has been translated, edited, paraphrased or substantially changed after it was generated may also lose its watermark.</p>
 
         <h3>Checking a text</h3>
-        <p>To check whether a text carries the watermark, send it to <code>/v1/watermark/detect</code> or paste it at <a href="https://mamay.ai/watermark-detector">mamay.ai/watermark-detector</a>. This requires a detection key, which you can request at <a href="https://mamay.ai/contact?subject=detector">mamay.ai/contact?subject=detector</a> and which is valid for 6 months.</p>
+        <p>To check whether a text carries the watermark, send it to <code>/v1/watermark/detect</code>. This requires a detection key, which you can request by writing to us at <a href="https://mamay.ai/contact">mamay.ai/contact</a> and which is valid for 6 months.</p>
         <Code code={`curl -X POST ${apiServer}/v1/watermark/detect \\
   -H "Content-Type: application/json" \\
   -H "Authorization: Bearer YOUR_DETECTION_KEY" \\
   -d '{
-    "model": "${apiModel}",
+    "model": "${checkModel}",
     "text": "текст для перевірки"
   }'`} lang="bash" theme="github-dark" />
-        <p>The response contains the result (<code>verdict</code>), the p-value (<code>p_value</code>), the SHA-256 hash of the text (<code>content_sha256</code>), the detector's identifier (<code>detector</code>, currently <code>insait-watermark-detector/1</code>) and a timestamp (<code>timestamp</code>). INSAIT also signs the same report as a JWT (<code>signed_report</code>) and as a PDF with a Content Credentials (C2PA) signature (<code>file</code>), which can be verified with the certificate at <a href="https://mamay.ai/watermark/insait-watermark-ca.pem">mamay.ai/watermark/insait-watermark-ca.pem</a>. The text is not stored.</p>
+        <p>The response contains the result (<code>verdict</code>), the p-value (<code>p_value</code>), the SHA-256 hash of the text (<code>content_sha256</code>), the detector's identifier (<code>detector</code>, currently <code>insait-watermark-detector/1</code>) and a timestamp (<code>timestamp</code>). INSAIT also signs the same report as a JWT (<code>signed_report</code>) and as a PDF with a Content Credentials (C2PA) signature (<code>file</code>), which can be verified with the certificate at <a href="https://bggpt.ai/watermark/insait-watermark-ca.pem">bggpt.ai/watermark/insait-watermark-ca.pem</a>. The text is not stored.</p>
         <p>The possible results (<code>verdict</code>) are:</p>
         <ul>
           <li><code>watermarked</code>: the text carries the watermark (p-value of 0.05 or less). The probability of getting this result for a text without the watermark is no more than 5%.</li>
@@ -574,15 +576,15 @@ response = client.chat.completions.create(
         <p>Водяний знак застосовується до відповідей <code>{apiModel}</code> в API MamayLM і на mamay.ai, згенерованих з 1 грудня 2026 року. Маркування може не виявлятися надійно в дуже короткому тексті або в тексті з обмеженими можливостями вибору слів (наприклад, у коді чи суто фактологічному тексті). Текст, який було перекладено, відредаговано, перефразовано або суттєво змінено після генерування, також може втратити водяний знак.</p>
 
         <h3>Перевірка тексту</h3>
-        <p>Щоб перевірити, чи є в тексті водяний знак, надішліть його на <code>/v1/watermark/detect</code> або вставте його на <a href="https://mamay.ai/watermark-detector">mamay.ai/watermark-detector</a>. Для цього потрібен ключ для детекції, який можна запросити на <a href="https://mamay.ai/contact?subject=detector">mamay.ai/contact?subject=detector</a> і який дійсний протягом 6 місяців.</p>
+        <p>Щоб перевірити, чи є в тексті водяний знак, надішліть його на <code>/v1/watermark/detect</code>. Для цього потрібен ключ для детекції, який можна запросити, написавши нам через <a href="https://mamay.ai/contact">mamay.ai/contact</a>, і який дійсний протягом 6 місяців.</p>
         <Code code={`curl -X POST ${apiServer}/v1/watermark/detect \\
   -H "Content-Type: application/json" \\
   -H "Authorization: Bearer YOUR_DETECTION_KEY" \\
   -d '{
-    "model": "${apiModel}",
+    "model": "${checkModel}",
     "text": "текст для перевірки"
   }'`} lang="bash" theme="github-dark" />
-        <p>Відповідь містить результат (<code>verdict</code>), p-значення (<code>p_value</code>), SHA-256-геш тексту (<code>content_sha256</code>), ідентифікатор детектора (<code>detector</code>, наразі <code>insait-watermark-detector/1</code>) і часову позначку (<code>timestamp</code>). INSAIT підписує той самий звіт і як JWT (<code>signed_report</code>), і як PDF з підписом Content Credentials (C2PA) (<code>file</code>), який можна перевірити за сертифікатом на <a href="https://mamay.ai/watermark/insait-watermark-ca.pem">mamay.ai/watermark/insait-watermark-ca.pem</a>. Текст не зберігається.</p>
+        <p>Відповідь містить результат (<code>verdict</code>), p-значення (<code>p_value</code>), SHA-256-геш тексту (<code>content_sha256</code>), ідентифікатор детектора (<code>detector</code>, наразі <code>insait-watermark-detector/1</code>) і часову позначку (<code>timestamp</code>). INSAIT підписує той самий звіт і як JWT (<code>signed_report</code>), і як PDF з підписом Content Credentials (C2PA) (<code>file</code>), який можна перевірити за сертифікатом на <a href="https://bggpt.ai/watermark/insait-watermark-ca.pem">bggpt.ai/watermark/insait-watermark-ca.pem</a>. Текст не зберігається.</p>
         <p>Можливі результати (<code>verdict</code>):</p>
         <ul>
           <li><code>watermarked</code>: текст містить водяний знак (p-значення 0.05 або менше). Імовірність отримати такий результат для тексту без водяного знака не перевищує 5%.</li>
